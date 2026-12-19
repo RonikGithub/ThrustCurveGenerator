@@ -53,10 +53,28 @@ src/
     ShapePanel.tsx  ShapeMenu (dropdown) + ShapeSettings (tiles, sliders) for the drawer
     ShapeEditor.tsx draggable point editor for custom shapes
     ExportPanel.tsx file preview, copy/download, output settings (drawer Export tab)
+    ContactDialog.tsx "Made by Ronik" dialog; Turnstile challenge, reveals Discord name
   App.tsx         layout, inputs, import, share link
+server/contact.ts   Turnstile siteverify + Discord reveal (shared by Vercel + vite dev/preview)
+api/contact.ts      Vercel Function entry (Node runtime, Web handler)
+src/lib/sanitize.ts validation/limits for untrusted input (share links, storage, imports)
 ```
 
-Deploy: Vercel auto-detects Vite. Build command `npm run build`, output `dist/`. No env vars.
+Deploy: Vercel (config in `vercel.json`: build runs `npm test && npm run build`, output
+`dist/`, security headers + CSP). Cloudflare is DNS only (no proxy). Env vars, all set in
+Vercel, never committed (public repo): `VITE_TURNSTILE_SITE_KEY` (public), `TURNSTILE_SECRET_KEY`,
+`CONTACT_DISCORD`, optional `ALLOWED_HOSTNAMES`. See `.env.example` and
+`docs/LAUNCH-SECURITY.md`. `npm run preview` serves the build with the production headers.
+
+## Security rules
+
+- The repo is **public**: no secrets, keys or the owner's Discord name in source. Server-only
+  values never get a `VITE_` prefix.
+- All untrusted input (share-link hash, localStorage, imported files) goes through
+  `sanitize.ts`; add limits there when adding state fields.
+- Never render raw HTML. Keep the CSP in `vercel.json` strict; if a new third-party origin
+  is truly needed, add it to the narrowest directive.
+- Turnstile script loads lazily, only when the contact dialog opens.
 
 ## Physics model
 

@@ -6,3 +6,8 @@ dist
 coverage
 *.tsbuildinfo
 .claude/
+
+# Local secrets
+.env
+.env.*
+!.env.example

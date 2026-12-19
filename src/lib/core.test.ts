@@ -198,3 +198,48 @@ describe('adaptive reduction on piecewise-linear input', () => {
     expect(Math.max(...gaps)).toBeLessThan(0.2);
   });
 });
+
+describe('untrusted input', () => {
+  it('rejects things that are not a saved state', async () => {
+    const { sanitizeState } = await import('./sanitize');
+    expect(sanitizeState(null, defaultState())).toBeNull();
+    expect(sanitizeState('hello', defaultState())).toBeNull();
+    expect(sanitizeState({ version: 2 }, defaultState())).toBeNull();
+  });
+
+  it('clamps hostile values from a crafted share link', async () => {
+    const { sanitizeState } = await import('./sanitize');
+    const hostile = {
+      ...defaultState(),
+      burnTime: 'NaN',
+      totalImpulse: -5,
+      units: '<script>',
+      motor: { name: 'x'.repeat(10_000), manufacturer: 42, diameter: Infinity },
+      output: { count: 1e9, spacing: 'weird', includeZero: 'yes' },
+      shape: { kind: 'custom', points: Array.from({ length: 100_000 }, (_, i) => ({ u: i / 1e5, v: 1 })) },
+      __proto__: { polluted: true },
+      extra: 'dropped',
+    };
+    const s = sanitizeState(JSON.parse(JSON.stringify(hostile)), defaultState())!;
+    expect(s.burnTime).toBe(defaultState().burnTime);
+    expect(s.totalImpulse).toBe(0);
+    expect(s.units).toBe('SI');
+    expect(s.motor.name.length).toBeLessThanOrEqual(40);
+    expect(s.motor.manufacturer).toBe('Custom');
+    expect(s.motor.diameter).toBe(defaultState().motor.diameter);
+    expect(s.output.count).toBe(200);
+    expect(s.output.spacing).toBe('adaptive');
+    expect(s.output.includeZero).toBe(false);
+    expect(s.shape.kind).toBe('preset');
+    expect('extra' in s).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    // The sanitized state must still produce a usable model.
+    expect(() => computeModel(s)).not.toThrow();
+  });
+
+  it('refuses oversized imports', () => {
+    const lines = ['BIG 29 100 P 0.1 0.2 X', ...Array.from({ length: 6000 }, (_, i) => `${(i + 1) / 1000} 10`)];
+    expect(() => parseEng(lines.join('\n'))).toThrow(/more than/);
+    expect(() => parseEng('x'.repeat(1_000_001))).toThrow(/too large/);
+  });
+});

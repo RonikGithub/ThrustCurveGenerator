@@ -1,4 +1,5 @@
 import type { CurvePoint } from './curve';
+import { LIMITS } from './sanitize';
 
 export interface EngMotor {
   name: string;
@@ -89,6 +90,7 @@ export interface ParseResult {
 export class EngParseError extends Error {}
 
 export function parseEng(text: string): ParseResult {
+  if (text.length > LIMITS.importBytes) throw new EngParseError('The file is too large to be a thrust curve.');
   const raw = text.replace(/\r\n?/g, '\n').split('\n');
   const comments: string[] = [];
   let header: string[] | null = null;
@@ -101,7 +103,7 @@ export function parseEng(text: string): ParseResult {
     if (!trimmed) continue;
     if (trimmed.startsWith(';')) {
       if (header && points.length) done = true; // end-of-motor marker
-      if (!header) comments.push(trimmed.replace(/^;\s?/, ''));
+      if (!header && comments.length < 50) comments.push(trimmed.replace(/^;\s?/, '').slice(0, 200));
       continue;
     }
     const code = trimmed.split(';')[0].trim();
@@ -115,13 +117,18 @@ export function parseEng(text: string): ParseResult {
       }
       continue;
     }
-    if (header && !done) points.push({ t: Number(tokens[0]), F: Number(tokens[1]) });
+    if (header && !done) {
+      if (points.length >= LIMITS.importPoints) {
+        throw new EngParseError(`The curve has more than ${LIMITS.importPoints} points.`);
+      }
+      points.push({ t: Number(tokens[0]), F: Number(tokens[1]) });
+    }
   }
 
   if (!header) throw new EngParseError('No motor header line found. Expected: NAME DIA LEN DELAYS PROPMASS TOTALMASS MFR');
   if (points.length < 2) throw new EngParseError('The file has fewer than two thrust data points.');
 
-  const [name, dia, len, delays, prop, total, ...mfr] = header;
+  const [name, dia, len, delays, prop, total, ...mfr] = header.map((h) => h.slice(0, LIMITS.textShort));
   const clean = points
     .filter((p) => p.t >= 0 && p.F >= 0)
     .filter((p, i, arr) => i === 0 || p.t > arr[i - 1].t);

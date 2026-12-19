@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { pchip, type ShapePoint } from '../lib/shapes';
+import { LIMITS } from '../lib/sanitize';
 import { useElementWidth } from './useElementWidth';
 
 interface Props {
@@ -57,7 +58,7 @@ export function ShapeEditor({ points, onChange }: Props) {
   };
 
   const addAt = (u: number, v: number) => {
-    if (u <= MIN_GAP || u >= 1 - MIN_GAP) return;
+    if (u <= MIN_GAP || u >= 1 - MIN_GAP || pts.length >= LIMITS.customPoints) return;
     if (pts.some((p) => Math.abs(p.u - u) < MIN_GAP)) return;
     const next = [...pts, { u: round(u), v: round(v) }].sort((a, b) => a.u - b.u);
     onChange(next);

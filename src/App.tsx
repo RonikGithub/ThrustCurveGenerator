@@ -5,11 +5,13 @@ import { PROPELLANTS, KIND_LABEL, getPropellant } from './lib/propellants';
 import { resolve, type ImpulseField, type MassField, type PropellantField } from './lib/solver';
 import { defaultState, loadInitialState, saveState, shareUrl, type AppState } from './lib/state';
 import { curveStats } from './lib/curve';
+import { LIMITS } from './lib/sanitize';
 import { formatQuantity, unitLabel, type UnitSystem } from './lib/units';
 import { Group, NumberField, Segmented, TextField } from './components/controls';
 import { ThrustChart } from './components/ThrustChart';
 import { ShapeMenu, ShapeSettings } from './components/ShapePanel';
 import { ExportPanel, download } from './components/ExportPanel';
+import { ContactDialog } from './components/ContactDialog';
 
 type Drawer = null | 'shape' | 'export';
 
@@ -18,6 +20,7 @@ export default function App() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [showPoints, setShowPoints] = useState(true);
   const [drawer, setDrawer] = useState<Drawer>(null);
+  const [contactOpen, setContactOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const model = useMemo(() => computeModel(state), [state]);
   const u = state.units;
@@ -33,7 +36,7 @@ export default function App() {
   useEffect(() => {
     if (!drawer) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.shape-popover')) setDrawer(null);
+      if (e.key === 'Escape' && !document.querySelector('.shape-popover') && !document.querySelector('dialog[open]')) setDrawer(null);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -52,13 +55,17 @@ export default function App() {
   const issueFor = (field: string) => model.issues.find((i) => i.field === field && i.level === 'error');
 
   const onImport = async (file: File) => {
+    if (file.size > LIMITS.importBytes) {
+      setNotice({ kind: 'error', text: `${file.name} is too large to be a thrust curve file.` });
+      return;
+    }
     try {
       const { motor, motorCount } = parseEng(await file.text());
       const pts = motor.points[0].t > 0 ? [{ t: 0, F: 0 }, ...motor.points] : motor.points;
       const tEnd = pts[pts.length - 1].t;
       const fMax = Math.max(...pts.map((p) => p.F));
       const stats = curveStats(motor.points);
-      const label = motor.name || file.name.replace(/\.eng$/i, '');
+      const label = (motor.name || file.name.replace(/\.eng$/i, '')).slice(0, LIMITS.label);
       setState((s) => ({
         ...s,
         motor: {
@@ -131,6 +138,9 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-actions">
+          <button type="button" className="btn btn-quiet" onClick={() => setContactOpen(true)}>
+            Made by Ronik
+          </button>
           <Segmented<UnitSystem>
             label="Units"
             hideLabel
@@ -472,6 +482,7 @@ export default function App() {
           </aside>
         )}
       </main>
+      <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );
 }
