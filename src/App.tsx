@@ -8,13 +8,16 @@ import { curveStats } from './lib/curve';
 import { formatQuantity, unitLabel, type UnitSystem } from './lib/units';
 import { Group, NumberField, Segmented, TextField } from './components/controls';
 import { ThrustChart } from './components/ThrustChart';
-import { ShapePanel } from './components/ShapePanel';
+import { ShapeMenu, ShapeSettings } from './components/ShapePanel';
 import { ExportPanel, download } from './components/ExportPanel';
+
+type Drawer = null | 'shape' | 'export';
 
 export default function App() {
   const [state, setState] = useState<AppState>(loadInitialState);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [showPoints, setShowPoints] = useState(true);
+  const [drawer, setDrawer] = useState<Drawer>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const model = useMemo(() => computeModel(state), [state]);
   const u = state.units;
@@ -27,6 +30,14 @@ export default function App() {
   useEffect(() => {
     if (window.location.hash.includes('s=')) history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.shape-popover')) setDrawer(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => setNotice(null), notice.kind === 'error' ? 6000 : 2400);
@@ -104,8 +115,10 @@ export default function App() {
   const errors = model.issues.filter((i) => i.level === 'error');
   const warnings = model.issues.filter((i) => i.level === 'warning');
 
+  const toggleDrawer = (d: Exclude<Drawer, null>) => setDrawer((cur) => (cur === d ? null : d));
+
   return (
-    <div className="app">
+    <div className={`app${drawer ? ' drawer-open' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
@@ -154,6 +167,19 @@ export default function App() {
           >
             Reset
           </button>
+          <span className="topbar-divider" aria-hidden="true" />
+          <button type="button" className="btn" aria-pressed={drawer === 'export'} onClick={() => toggleDrawer('export')}>
+            Export options
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!model.valid}
+            title={`Download ${model.fileBase}.eng`}
+            onClick={() => download(`${model.fileBase}.eng`, model.eng)}
+          >
+            Download .eng
+          </button>
         </div>
       </header>
 
@@ -167,10 +193,11 @@ export default function App() {
         <aside className="inputs" aria-label="Motor inputs">
           <Group
             title="Performance"
-            note="Enter two of these three; the third is calculated."
+            note="Pick which value is calculated, then enter the others."
             action={
               <Segmented<ImpulseField>
                 label="Calculate"
+                hideLabel
                 value={state.impulseCalc}
                 options={[
                   { value: 'totalImpulse', label: 'Impulse' },
@@ -183,46 +210,48 @@ export default function App() {
           >
             <NumberField label="Total impulse" quantity="impulse" units={u} value={v.totalImpulse} calculated={state.impulseCalc === 'totalImpulse'} invalid={!!issueFor('totalImpulse')} onChange={(totalImpulse) => patch({ totalImpulse })} />
             <NumberField label="Burn time" quantity="time" units={u} value={v.burnTime} calculated={state.impulseCalc === 'burnTime'} invalid={!!issueFor('burnTime')} onChange={(burnTime) => patch({ burnTime })} />
-            <NumberField label="Average thrust" quantity="force" units={u} value={v.avgThrust} calculated={state.impulseCalc === 'avgThrust'} invalid={!!issueFor('avgThrust')} onChange={(avgThrust) => patch({ avgThrust })} />
-            <div className="peak-row">
-              <Segmented<'shape' | 'target'>
-                label="Peak thrust source"
-                hideLabel
-                value={state.peakMode}
-                options={[
-                  { value: 'shape', label: 'Set by shape' },
-                  { value: 'target', label: 'Set a value' },
-                ]}
-                onChange={(peakMode) =>
-                  setState((s) => ({
-                    ...s,
-                    peakMode,
-                    peakTarget: peakMode === 'target' && s.peakMode === 'shape' ? model.stats.peakThrust : s.peakTarget,
-                  }))
-                }
-              />
-              <NumberField
-                label="Peak thrust"
-                quantity="force"
-                units={u}
-                value={state.peakMode === 'target' ? state.peakTarget : model.stats.peakThrust}
-                calculated={state.peakMode === 'shape'}
-                onChange={(peakTarget) => patch({ peakTarget })}
-                hint={
-                  state.peakMode === 'target' && model.valid
-                    ? `The lowest peak this shape allows is ${fmt('force', model.peakRange.min)}.`
-                    : undefined
-                }
-              />
-            </div>
+            <NumberField label="Avg thrust" title="Average thrust" quantity="force" units={u} value={v.avgThrust} calculated={state.impulseCalc === 'avgThrust'} invalid={!!issueFor('avgThrust')} onChange={(avgThrust) => patch({ avgThrust })} />
+            <NumberField
+              label="Peak thrust"
+              quantity="force"
+              units={u}
+              value={state.peakMode === 'target' ? state.peakTarget : model.stats.peakThrust}
+              calculated={state.peakMode === 'shape'}
+              onChange={(peakTarget) => patch({ peakTarget })}
+              labelExtra={
+                <button
+                  type="button"
+                  className="pill"
+                  title={
+                    state.peakMode === 'shape'
+                      ? 'Enter your own peak thrust; the shape adjusts to hit it'
+                      : 'Let the shape decide the peak thrust'
+                  }
+                  onClick={() =>
+                    setState((s) => ({
+                      ...s,
+                      peakMode: s.peakMode === 'shape' ? 'target' : 'shape',
+                      peakTarget: s.peakMode === 'shape' ? model.stats.peakThrust : s.peakTarget,
+                    }))
+                  }
+                >
+                  {state.peakMode === 'shape' ? 'Set' : 'Auto'}
+                </button>
+              }
+              hint={
+                state.peakMode === 'target' && model.valid
+                  ? `Lowest peak this shape allows: ${fmt('force', model.peakRange.min)}`
+                  : undefined
+              }
+            />
           </Group>
 
           <Group
             title="Propellant"
-            note="Choosing a propellant fills in a typical Isp. Calculate Isp instead if you know the propellant mass."
             action={
               <Segmented<PropellantField>
                 label="Calculate"
+                hideLabel
                 value={state.propellantCalc}
                 options={[
                   { value: 'propMass', label: 'Mass' },
@@ -232,12 +261,15 @@ export default function App() {
               />
             }
           >
-            <div className="field">
-              <label htmlFor="propellant">Propellant</label>
+            <div className="field field-row">
+              <div className="field-label">
+                <label htmlFor="propellant">Type</label>
+              </div>
               <div className="field-input">
                 <select
                   id="propellant"
                   value={state.propellantId}
+                  title="Choosing a propellant fills in a typical Isp"
                   onChange={(e) => {
                     const p = getPropellant(e.target.value);
                     setState((s) => ({
@@ -262,7 +294,8 @@ export default function App() {
               </div>
             </div>
             <NumberField
-              label="Specific impulse (Isp)"
+              label="Isp"
+              title="Specific impulse"
               quantity="isp"
               units={u}
               value={v.isp}
@@ -280,10 +313,10 @@ export default function App() {
 
           <Group
             title="Mass"
-            note="Dry mass is the empty motor or engine: case, nozzle, tanks, plumbing."
             action={
               <Segmented<MassField>
                 label="Calculate"
+                hideLabel
                 value={state.massCalc}
                 options={[
                   { value: 'wetMass', label: 'Total' },
@@ -293,43 +326,47 @@ export default function App() {
               />
             }
           >
-            <NumberField label="Dry mass" quantity="mass" units={u} value={v.dryMass} calculated={state.massCalc === 'dryMass'} invalid={!!issueFor('dryMass')} onChange={(dryMass) => patch({ dryMass })} />
-            <NumberField label="Total mass (loaded)" quantity="mass" units={u} value={v.wetMass} calculated={state.massCalc === 'wetMass'} invalid={!!issueFor('wetMass')} onChange={(wetMass) => patch({ wetMass })} />
+            <NumberField label="Dry mass" title="Empty motor or engine: case, nozzle, tanks, plumbing" quantity="mass" units={u} value={v.dryMass} calculated={state.massCalc === 'dryMass'} invalid={!!issueFor('dryMass')} onChange={(dryMass) => patch({ dryMass })} />
+            <NumberField label="Total mass" title="Loaded mass: dry mass plus propellant" quantity="mass" units={u} value={v.wetMass} calculated={state.massCalc === 'wetMass'} invalid={!!issueFor('wetMass')} onChange={(wetMass) => patch({ wetMass })} />
           </Group>
 
-          <Group title="Motor">
-            <TextField
-              label="Designation"
-              value={state.motor.name}
-              placeholder={model.designation}
-              onChange={(name) => patch({ motor: { ...state.motor, name } })}
-              hint={state.motor.name ? undefined : 'Leave blank to use the impulse class and average thrust.'}
-            />
-            <TextField label="Manufacturer" value={state.motor.manufacturer} onChange={(manufacturer) => patch({ motor: { ...state.motor, manufacturer } })} />
-            <div className="field-pair">
+          <details className="group group-collapsible">
+            <summary>
+              <h2>Motor details</h2>
+              <span className="summary-meta">
+                {formatQuantity('length', u, state.motor.diameter)} × {fmt('length', state.motor.length)}
+              </span>
+            </summary>
+            <div className="group-body">
+              <TextField
+                label="Designation"
+                value={state.motor.name}
+                placeholder={`${model.designation} (auto)`}
+                onChange={(name) => patch({ motor: { ...state.motor, name } })}
+              />
+              <TextField label="Manufacturer" value={state.motor.manufacturer} onChange={(manufacturer) => patch({ motor: { ...state.motor, manufacturer } })} />
               <NumberField label="Diameter" quantity="length" units={u} value={state.motor.diameter} onChange={(diameter) => patch({ motor: { ...state.motor, diameter } })} />
               <NumberField label="Length" quantity="length" units={u} value={state.motor.length} onChange={(length) => patch({ motor: { ...state.motor, length } })} />
+              <TextField
+                label="Delays"
+                value={state.motor.delays}
+                onChange={(delays) => patch({ motor: { ...state.motor, delays } })}
+                hint="Seconds, separated by dashes (6-10-14), or P for plugged."
+              />
             </div>
-            <TextField
-              label="Ejection delays"
-              value={state.motor.delays}
-              onChange={(delays) => patch({ motor: { ...state.motor, delays } })}
-              hint="Seconds, separated by dashes (6-10-14), or P for plugged."
-            />
-          </Group>
+          </details>
         </aside>
 
         <div className="workspace">
           <section className="readout" aria-label="Motor summary">
             <div className="designation">
               <span className="designation-code">{model.name}</span>
-              <span className="designation-meta">
-                Class {model.motorClass.letter} spans {formatQuantity('impulse', u, model.motorClass.lower)} to{' '}
-                {fmt('impulse', model.motorClass.upper)}; this motor sits at {model.motorClass.percent.toFixed(0)}%
-              </span>
               <div className="class-bar" aria-hidden="true">
                 <span style={{ width: `${model.motorClass.percent}%` }} />
               </div>
+              <span className="designation-meta" title={`Class ${model.motorClass.letter} spans ${fmt('impulse', model.motorClass.lower)} to ${fmt('impulse', model.motorClass.upper)}`}>
+                {model.motorClass.percent.toFixed(0)}% through class {model.motorClass.letter}
+              </span>
             </div>
             <dl className="stats">
               <div>
@@ -337,7 +374,7 @@ export default function App() {
                 <dd>{fmt('impulse', model.stats.totalImpulse)}</dd>
               </div>
               <div>
-                <dt>Average thrust</dt>
+                <dt>Avg thrust</dt>
                 <dd>{fmt('force', model.stats.avgThrust)}</dd>
               </div>
               <div>
@@ -353,8 +390,10 @@ export default function App() {
                 <dd>{Number.isFinite(v.isp) ? `${v.isp.toFixed(1)} s` : '—'}</dd>
               </div>
               <div>
-                <dt>Propellant fraction</dt>
-                <dd>{v.wetMass > 0 ? `${((v.propMass / v.wetMass) * 100).toFixed(1)}%` : '—'}</dd>
+                <dt>Prop. fraction</dt>
+                <dd title="Propellant mass as a share of total mass">
+                  {v.wetMass > 0 ? `${((v.propMass / v.wetMass) * 100).toFixed(1)}%` : '—'}
+                </dd>
               </div>
             </dl>
           </section>
@@ -374,14 +413,7 @@ export default function App() {
             </ul>
           )}
 
-          <section className="panel chart-panel">
-            <div className="panel-head">
-              <h2>Thrust curve</h2>
-              <label className="check">
-                <input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} />
-                Show exported points ({model.points.length})
-              </label>
-            </div>
+          <section className="panel chart-panel" aria-label="Thrust curve">
             <ThrustChart
               points={model.points}
               dense={model.dense}
@@ -393,44 +425,53 @@ export default function App() {
               showPoints={showPoints}
               dimmed={!model.valid}
             />
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Shape</h2>
-            </div>
-            <ShapePanel shape={state.shape} onChange={(shape) => patch({ shape })} />
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Export</h2>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!model.valid}
-                onClick={() => download(`${model.fileBase}.eng`, model.eng)}
-              >
-                Download {model.fileBase}.eng
+            <div className="chart-toolbar">
+              <ShapeMenu shape={state.shape} onChange={(shape) => patch({ shape })} />
+              <button type="button" className="btn" aria-pressed={drawer === 'shape'} onClick={() => toggleDrawer('shape')}>
+                Adjust shape
               </button>
+              <span className="toolbar-spacer" />
+              <label className="check">
+                <input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} />
+                Show points ({model.points.length})
+              </label>
             </div>
-            <ExportPanel
-              model={model}
-              output={state.output}
-              notes={state.notes}
-              onOutput={(output) => patch({ output })}
-              onNotes={(notes) => patch({ notes })}
-            />
           </section>
         </div>
-      </main>
 
-      <footer className="footer">
-        <p>
-          Curves are idealized shapes scaled to your numbers, for early design work. Use measured static-fire data for
-          final flight simulations. Everything runs in your browser; nothing is uploaded.
-        </p>
-      </footer>
+        {drawer && (
+          <aside className="drawer" aria-label={drawer === 'shape' ? 'Shape settings' : 'Export options'}>
+            <div className="drawer-head">
+              <div className="drawer-tabs" role="tablist">
+                <button type="button" role="tab" aria-selected={drawer === 'shape'} onClick={() => setDrawer('shape')}>
+                  Shape
+                </button>
+                <button type="button" role="tab" aria-selected={drawer === 'export'} onClick={() => setDrawer('export')}>
+                  Export
+                </button>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Close panel" onClick={() => setDrawer(null)}>
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M2 2 12 12M12 2 2 12" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              </button>
+            </div>
+            <div className="drawer-body">
+              {drawer === 'shape' ? (
+                <ShapeSettings shape={state.shape} onChange={(shape) => patch({ shape })} />
+              ) : (
+                <ExportPanel
+                  model={model}
+                  output={state.output}
+                  notes={state.notes}
+                  onOutput={(output) => patch({ output })}
+                  onNotes={(notes) => patch({ notes })}
+                />
+              )}
+            </div>
+          </aside>
+        )}
+      </main>
     </div>
   );
 }
