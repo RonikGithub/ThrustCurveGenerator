@@ -178,9 +178,18 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
           </div>
         )}
 
-        <p className="contact-foot">
-          © {new Date().getFullYear()} Ronik Jagdev. The check keeps bots from scraping my contact details.
-        </p>
+        <div className="contact-foot">
+          <img
+            className="contact-logo"
+            src="/arbalest-rocketry.webp"
+            alt="Arbalest Rocketry"
+            width={157}
+            height={64}
+            loading="lazy"
+            decoding="async"
+          />
+          <p>© {new Date().getFullYear()} Ronik Jagdev. The check keeps bots from scraping my contact details.</p>
+        </div>
       </div>
     </dialog>
   );

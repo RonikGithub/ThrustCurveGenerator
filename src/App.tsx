@@ -138,7 +138,15 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-actions">
-          <button type="button" className="btn btn-quiet" onClick={() => setContactOpen(true)}>
+          <button type="button" className="btn btn-quiet credit-btn" onClick={() => setContactOpen(true)}>
+            <img
+              className="credit-logo"
+              src="/arbalest-rocketry.webp"
+              alt=""
+              width={83}
+              height={34}
+              decoding="async"
+            />
             Made by Ronik Jagdev
           </button>
           <Segmented<UnitSystem>

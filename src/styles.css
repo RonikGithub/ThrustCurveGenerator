@@ -1382,10 +1382,39 @@ input[type='range']::-moz-range-thumb {
 }
 
 .contact-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   font-size: var(--fs-xs);
   color: var(--muted);
   border-top: 1px solid var(--line);
-  padding-top: 10px;
+  padding-top: 12px;
+}
+
+.contact-logo {
+  flex: none;
+  width: 157px;
+  height: auto;
+}
+
+/* Team logo beside the credit in the top bar. */
+.credit-btn {
+  gap: 8px;
+  padding-left: 4px;
+}
+
+.credit-logo {
+  width: 83px;
+  height: auto;
+  display: block;
+}
+
+/* Between the phone layout and wide desktops the top bar is one tight row; drop the
+   logo there so it never pushes the bar onto two lines (the dialog still shows it). */
+@media (min-width: 821px) and (max-width: 1319px) {
+  .credit-logo {
+    display: none;
+  }
 }
 
 /* ---------- Responsive ---------- */
