@@ -1,5 +1,5 @@
 export type UnitSystem = 'SI' | 'imperial';
-export type Quantity = 'force' | 'impulse' | 'mass' | 'length' | 'time' | 'isp';
+export type Quantity = 'force' | 'impulse' | 'mass' | 'massFlow' | 'length' | 'time' | 'isp' | 'ratio';
 
 interface UnitDef {
   label: string;
@@ -20,6 +20,11 @@ const UNITS: Record<Quantity, Record<UnitSystem, UnitDef>> = {
     imperial: { label: 'lbf·s', toSI: LBF, decimals: 2 },
   },
   mass: { SI: { label: 'kg', toSI: 1, decimals: 3 }, imperial: { label: 'lb', toSI: LB, decimals: 3 } },
+  massFlow: {
+    SI: { label: 'kg/s', toSI: 1, decimals: 3 },
+    imperial: { label: 'lb/s', toSI: LB, decimals: 3 },
+  },
+  ratio: { SI: { label: '', toSI: 1, decimals: 2 }, imperial: { label: '', toSI: 1, decimals: 2 } },
   length: { SI: { label: 'mm', toSI: 1, decimals: 1 }, imperial: { label: 'in', toSI: INCH, decimals: 2 } },
   time: { SI: { label: 's', toSI: 1, decimals: 3 }, imperial: { label: 's', toSI: 1, decimals: 3 } },
   isp: { SI: { label: 's', toSI: 1, decimals: 1 }, imperial: { label: 's', toSI: 1, decimals: 1 } },

@@ -23,6 +23,8 @@ export interface AppState {
   peakTarget: number;
   propellantId: string;
   isp: number;
+  /** Oxidizer-to-fuel mass ratio; only used for hybrids and liquids. */
+  ofRatio: number;
   propMass: number;
   propellantCalc: PropellantField;
   dryMass: number;
@@ -46,6 +48,7 @@ export function defaultState(): AppState {
     peakTarget: 550,
     propellantId: 'apcp',
     isp: 195,
+    ofRatio: 4,
     propMass: 0.523,
     propellantCalc: 'propMass',
     dryMass: 0.55,

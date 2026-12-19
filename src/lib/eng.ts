@@ -163,14 +163,25 @@ export interface RocketPyInfo {
   lengthMm: number;
   propMass: number;
   dryMass: number;
+  /** Oxidizer/fuel split, noted in a comment for hybrids and liquids. */
+  oxFuel?: { of: number; oxidizer: number; fuel: number; oxidizerFlow: number; fuelFlow: number } | null;
 }
 
 export function writeRocketPy(r: RocketPyInfo): string {
   const radius = r.diameterMm / 2000;
   const f = (x: number) => fmtSig(x, 5);
+  const o = r.oxFuel;
+  const split = o
+    ? `# O/F ${f(o.of)}: oxidizer ${f(o.oxidizer)} kg, fuel ${f(o.fuel)} kg
+# Average flow: oxidizer ${f(o.oxidizerFlow)} kg/s, fuel ${f(o.fuelFlow)} kg/s
+# GenericMotor treats the propellant as one mass. For separate tanks, build a
+# LiquidMotor or HybridMotor with these masses and flow rates.
+
+`
+    : '';
   return `from rocketpy import GenericMotor
 
-# Geometry below is estimated from the case size. Replace it with real values
+${split}# Geometry below is estimated from the case size. Replace it with real values
 # when you have them, and check the argument names against your RocketPy version.
 motor = GenericMotor(
     thrust_source="${r.fileName}",

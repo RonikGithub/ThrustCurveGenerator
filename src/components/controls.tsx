@@ -80,7 +80,7 @@ export function NumberField({ label, quantity, units, value, onChange, calculate
             }}
           />
         )}
-        <span className="unit">{unit}</span>
+        {unit && <span className="unit">{unit}</span>}
       </div>
       {hint && <div className="field-hint">{hint}</div>}
     </div>

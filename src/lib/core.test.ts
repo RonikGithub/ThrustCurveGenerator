@@ -181,6 +181,27 @@ describe('model', () => {
     expect(parsed.totalMass).toBeCloseTo(m.values.wetMass, 3);
   });
 
+  it('splits liquid propellant by O/F and notes it in the exports', () => {
+    const s = { ...defaultState(), propellantId: 'n2o-ethanol', ofRatio: 4, propellantCalc: 'isp' as const, propMass: 1 };
+    const m = computeModel(s);
+    expect(m.oxFuel).not.toBeNull();
+    expect(m.oxFuel!.oxidizer).toBeCloseTo(0.8, 10);
+    expect(m.oxFuel!.fuel).toBeCloseTo(0.2, 10);
+    expect(m.oxFuel!.oxidizer + m.oxFuel!.fuel).toBeCloseTo(m.values.propMass, 10);
+    expect(m.oxFuel!.oxidizerFlow).toBeCloseTo(0.8 / m.stats.burnTime, 6);
+    expect(m.eng).toContain('; O/F 4.00: oxidizer 0.8000 kg, fuel 0.2000 kg');
+    expect(m.rocketpy).toContain('# O/F 4: oxidizer 0.8 kg, fuel 0.2 kg');
+    // The split is comment-only: the .eng header still carries the total propellant mass.
+    expect(parseEng(m.eng).motor.propMass).toBeCloseTo(1, 4);
+  });
+
+  it('has no O/F split for solids', () => {
+    const m = computeModel(defaultState());
+    expect(m.oxFuel).toBeNull();
+    expect(m.eng).not.toContain('O/F');
+    expect(m.rocketpy).not.toContain('O/F');
+  });
+
   it('share links round-trip', () => {
     const s = defaultState();
     s.motor.name = 'Prototype ü';
@@ -216,6 +237,7 @@ describe('untrusted input', () => {
       units: '<script>',
       motor: { name: 'x'.repeat(10_000), manufacturer: 42, diameter: Infinity },
       output: { count: 1e9, spacing: 'weird', includeZero: 'yes' },
+      ofRatio: 1e12,
       shape: { kind: 'custom', points: Array.from({ length: 100_000 }, (_, i) => ({ u: i / 1e5, v: 1 })) },
       __proto__: { polluted: true },
       extra: 'dropped',
@@ -228,6 +250,7 @@ describe('untrusted input', () => {
     expect(s.motor.manufacturer).toBe('Custom');
     expect(s.motor.diameter).toBe(defaultState().motor.diameter);
     expect(s.output.count).toBe(200);
+    expect(s.ofRatio).toBe(100);
     expect(s.output.spacing).toBe('adaptive');
     expect(s.output.includeZero).toBe(false);
     expect(s.shape.kind).toBe('preset');

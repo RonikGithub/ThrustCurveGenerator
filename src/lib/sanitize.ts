@@ -20,6 +20,8 @@ export const LIMITS = {
   textShort: 40,
   label: 60,
   notes: 2000,
+  ofMin: 0.01,
+  ofMax: 100,
   /** Largest encoded share-link payload we will try to decode (characters). */
   shareChars: 400_000,
 } as const;
@@ -121,6 +123,13 @@ export function sanitizeState(x: unknown, defaults: AppState): AppState | null {
   const d = defaults;
   const m = isObj(x.motor) ? x.motor : {};
   const o = isObj(x.output) ? x.output : {};
+  const propellantId = oneOf(
+    x.propellantId,
+    PROPELLANTS.map((p) => p.id),
+    d.propellantId,
+  );
+  // Links saved before O/F existed fall back to the propellant's typical ratio.
+  const typicalOf = PROPELLANTS.find((p) => p.id === propellantId)?.of ?? d.ofRatio;
   return {
     version: 1,
     units: oneOf(x.units, ['SI', 'imperial'] as const, d.units),
@@ -137,12 +146,9 @@ export function sanitizeState(x: unknown, defaults: AppState): AppState | null {
     impulseCalc: oneOf(x.impulseCalc, ['totalImpulse', 'burnTime', 'avgThrust'] as const, d.impulseCalc),
     peakMode: oneOf(x.peakMode, ['shape', 'target'] as const, d.peakMode),
     peakTarget: num(x.peakTarget, d.peakTarget, 0, QTY_MAX),
-    propellantId: oneOf(
-      x.propellantId,
-      PROPELLANTS.map((p) => p.id),
-      d.propellantId,
-    ),
+    propellantId,
     isp: num(x.isp, d.isp, 0, 100_000),
+    ofRatio: num(x.ofRatio, typicalOf, LIMITS.ofMin, LIMITS.ofMax),
     propMass: num(x.propMass, d.propMass, 0, QTY_MAX),
     propellantCalc: oneOf(x.propellantCalc, ['isp', 'propMass'] as const, d.propellantCalc),
     dryMass: num(x.dryMass, d.dryMass, 0, QTY_MAX),

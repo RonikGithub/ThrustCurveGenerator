@@ -108,6 +108,12 @@ Curve generation is split into a **shape** (normalized, dimensionless) and **sca
 Groups resolve in that order; impulse feeds propellant, propellant mass feeds mass.
 `g0 = 9.80665 m/s^2`. Peak thrust is either derived from the shape or a target.
 
+Hybrids and liquids also take an O/F ratio (oxidizer-to-fuel mass, averaged over the burn).
+It only splits the propellant mass: `m_fuel = mp / (1 + O/F)`, `m_ox = mp - m_fuel`, plus
+average flow rates over the burn time. It does not change Isp (each preset's Isp assumes its
+typical O/F). The split goes into the `.eng` and RocketPy comments; the `.eng` header still
+carries the total propellant mass.
+
 ## .eng (RASP) format
 
 ```

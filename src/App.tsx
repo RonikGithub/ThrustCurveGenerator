@@ -295,6 +295,7 @@ export default function App() {
                       ...resolve(s).values,
                       propellantId: p.id,
                       ...(p.id === 'custom' ? {} : { isp: p.isp, propellantCalc: 'propMass' as const }),
+                      ...(p.of ? { ofRatio: p.of } : {}),
                     }));
                   }}
                 >
@@ -327,6 +328,35 @@ export default function App() {
               }
             />
             <NumberField label="Propellant mass" quantity="mass" units={u} value={v.propMass} calculated={state.propellantCalc === 'propMass'} invalid={!!issueFor('propMass')} onChange={(propMass) => patch({ propMass })} />
+            {model.oxFuel && (
+              <NumberField
+                label="O/F ratio"
+                title="Oxidizer-to-fuel mass ratio, averaged over the burn"
+                quantity="ratio"
+                units={u}
+                value={state.ofRatio}
+                onChange={(ofRatio) => ofRatio > 0 && patch({ ofRatio })}
+                hint={
+                  <>
+                    <span
+                      title={
+                        model.valid
+                          ? `Average flow: oxidizer ${fmt('massFlow', model.oxFuel.oxidizerFlow)}, fuel ${fmt('massFlow', model.oxFuel.fuelFlow)}`
+                          : undefined
+                      }
+                    >
+                      Oxidizer {fmt('mass', model.oxFuel.oxidizer)}, fuel {fmt('mass', model.oxFuel.fuel)}
+                    </span>
+                    {prop.of && Math.abs(state.ofRatio - prop.of) > 0.005 && (
+                      <>
+                        <br />
+                        Typical for {prop.name.split(' (')[0]}: {prop.of}
+                      </>
+                    )}
+                  </>
+                }
+              />
+            )}
           </Group>
 
           <Group
