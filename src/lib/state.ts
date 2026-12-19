@@ -2,6 +2,7 @@ import type { UnitSystem } from './units';
 import type { ImpulseField, MassField, PropellantField } from './solver';
 import { getPreset, type ShapeSource } from './shapes';
 import type { OutputOptions } from './curve';
+import { LIMITS, sanitizeState } from './sanitize';
 
 export interface AppState {
   version: 1;
@@ -58,14 +59,9 @@ export function defaultState(): AppState {
 
 const STORAGE_KEY = 'thrust-curve-generator:v1';
 
-function isState(x: unknown): x is AppState {
-  return typeof x === 'object' && x !== null && (x as AppState).version === 1 && 'shape' in x && 'motor' in x;
-}
-
-/** Merge over defaults so older saved states pick up new fields. */
-function hydrate(x: AppState): AppState {
-  const d = defaultState();
-  return { ...d, ...x, motor: { ...d.motor, ...x.motor }, output: { ...d.output, ...x.output } };
+/** Validate untrusted data (links, storage) into a safe state, or null. */
+function fromUntrusted(x: unknown): AppState | null {
+  return sanitizeState(x, defaultState());
 }
 
 function b64encode(s: string): string {
@@ -85,9 +81,9 @@ export function encodeShare(state: AppState): string {
 }
 
 export function decodeShare(s: string): AppState | null {
+  if (s.length > LIMITS.shareChars) return null;
   try {
-    const parsed = JSON.parse(b64decode(s));
-    return isState(parsed) ? hydrate(parsed) : null;
+    return fromUntrusted(JSON.parse(b64decode(s)));
   } catch {
     return null;
   }
@@ -103,8 +99,8 @@ export function loadInitialState(): AppState {
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (isState(parsed)) return hydrate(parsed);
+      const restored = fromUntrusted(JSON.parse(saved));
+      if (restored) return restored;
     }
   } catch {
     // Ignore unreadable storage and fall back to defaults.

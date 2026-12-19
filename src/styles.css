@@ -1303,6 +1303,91 @@ input[type='range']::-moz-range-thumb {
   color: var(--muted);
 }
 
+/* ---------- Contact dialog ---------- */
+
+.contact-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(28, 36, 48, 0.28);
+}
+
+.contact-dialog::backdrop {
+  background: rgba(28, 36, 48, 0.4);
+}
+
+.contact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.contact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contact-head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.contact-check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 92px;
+}
+
+.contact-status {
+  color: var(--muted);
+}
+
+.turnstile-slot:empty {
+  display: none;
+}
+
+.contact-reveal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--calc);
+}
+
+.contact-reveal-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.contact-reveal-name {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  user-select: all;
+}
+
+.contact-foot {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
 /* ---------- Responsive ---------- */
 
 /* Mid-size screens: the drawer floats over the chart instead of squeezing it. */

@@ -5,3 +5,8 @@ dist
 .DS_Store
 coverage
 *.tsbuildinfo
+
+# Local secrets
+.env
+.env.*
+!.env.example

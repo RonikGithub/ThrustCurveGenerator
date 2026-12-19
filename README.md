@@ -20,4 +20,8 @@ npm test
 npm run build
 ```
 
-Static site (Vite + React + TypeScript). Deploys to Vercel with no configuration.
+Static site (Vite + React + TypeScript) with one small Vercel Function for the contact
+check. See [docs/LAUNCH-SECURITY.md](docs/LAUNCH-SECURITY.md) for deployment and security
+setup, and [SECURITY.md](SECURITY.md) to report a problem.
+
+Made by Ronik.
