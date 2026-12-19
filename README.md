@@ -25,4 +25,4 @@ check. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how it works,
 [docs/LAUNCH-SECURITY.md](docs/LAUNCH-SECURITY.md) for deployment and security
 setup, and [SECURITY.md](SECURITY.md) to report a problem.
 
-Made by Ronik.
+Made by Ronik Jagdev.

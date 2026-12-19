@@ -53,7 +53,7 @@ src/
     ShapePanel.tsx  ShapeMenu (dropdown) + ShapeSettings (tiles, sliders) for the drawer
     ShapeEditor.tsx draggable point editor for custom shapes
     ExportPanel.tsx file preview, copy/download, output settings (drawer Export tab)
-    ContactDialog.tsx "Made by Ronik" dialog; Turnstile challenge, reveals Discord name
+    ContactDialog.tsx "Made by Ronik Jagdev" dialog; Turnstile challenge, reveals Discord name
   App.tsx         layout, inputs, import, share link
 server/contact.ts   Turnstile siteverify + Discord reveal (shared by Vercel + vite dev/preview)
 api/contact.ts      Vercel Function entry (Node runtime, Web handler)

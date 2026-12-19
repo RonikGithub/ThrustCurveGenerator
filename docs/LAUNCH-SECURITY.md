@@ -57,7 +57,7 @@ cache. Vercel already sits behind a global CDN with DDoS mitigation.
 - [ ] Set each of those records to **DNS only** (grey cloud).
 - [ ] Wait for Vercel to show both domains as valid with a certificate issued.
 
-## 4. Turnstile (the CAPTCHA on "Made by Ronik")
+## 4. Turnstile (the CAPTCHA on "Made by Ronik Jagdev")
 
 - [ ] Cloudflare dashboard → Turnstile → **Add widget**.
       - Hostnames: `thrustcurvegenerator.com` and `www.thrustcurvegenerator.com`.

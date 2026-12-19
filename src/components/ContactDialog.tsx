@@ -140,7 +140,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
     >
       <div className="contact-body">
         <div className="contact-head">
-          <h2 id="contact-title">Made by Ronik</h2>
+          <h2 id="contact-title">Made by Ronik Jagdev</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M2 2 12 12M12 2 2 12" stroke="currentColor" strokeWidth="1.8" />
@@ -179,7 +179,7 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
         )}
 
         <p className="contact-foot">
-          © {new Date().getFullYear()} Ronik. The check keeps bots from scraping my contact details.
+          © {new Date().getFullYear()} Ronik Jagdev. The check keeps bots from scraping my contact details.
         </p>
       </div>
     </dialog>
