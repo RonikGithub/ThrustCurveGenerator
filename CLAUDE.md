@@ -50,9 +50,9 @@ src/
   components/
     controls.tsx    NumberField (unit-aware), TextField, Segmented, Slider, Group
     ThrustChart.tsx main SVG chart with hover readout
-    ShapePanel.tsx  preset tiles + shape sliders
+    ShapePanel.tsx  ShapeMenu (dropdown) + ShapeSettings (tiles, sliders) for the drawer
     ShapeEditor.tsx draggable point editor for custom shapes
-    ExportPanel.tsx output settings, file preview, copy/download
+    ExportPanel.tsx file preview, copy/download, output settings (drawer Export tab)
   App.tsx         layout, inputs, import, share link
 ```
 
@@ -117,7 +117,14 @@ and so on). 1/4A and 1/2A below A. Designation = letter + rounded average thrust
 ## Design direction
 
 Static-fire strip-chart recorder: cool paper background, pale recorder-green grid, ink-red
-trace. Barlow for UI, Barlow Condensed for the big readouts (designation, stats). One bold
+trace.
+
+**One screen, no page scroll on desktop.** The app is a full-height shell: compact input rail
+on the left (one-line label/input rows; motor details collapsed), the chart filling the
+middle, and a toolbar under it with a shape dropdown. Shape sliders/point editor and export
+options live in a right-hand drawer (Shape / Export tabs) that pushes the chart narrower on
+wide screens and floats over it below 1180px. Panels scroll internally if they must. Below
+820px it falls back to a normal scrolling page with the chart first. Barlow for UI, Barlow Condensed for the big readouts (designation, stats). One bold
 element (the chart + designation); everything else quiet. Sentence-case labels, no all-caps
 eyebrows, tabular numerals. Responsive down to mobile, visible focus states.
 

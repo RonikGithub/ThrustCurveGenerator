@@ -66,6 +66,42 @@ export function ExportPanel({ model, output, notes, onOutput, onNotes }: Props) 
 
   return (
     <div className="export">
+      <div className="export-file">
+        <div className="tabs" role="tablist" aria-label="File format">
+          {(Object.keys(files) as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              className={tab === t ? 'active' : ''}
+              onClick={() => setTab(t)}
+            >
+              {files[t].label}
+            </button>
+          ))}
+          <span className="tabs-file">{file.name}</span>
+        </div>
+        <pre className="file-preview" tabIndex={0} aria-label={`${file.label} preview`}>
+          {file.text}
+        </pre>
+        <div className="export-actions">
+          <p className="export-help">{file.help}</p>
+          <div className="btn-row">
+            <button type="button" className="btn" onClick={copy}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!model.valid}
+              onClick={() => download(file.name, file.text)}
+            >
+              Download {file.label}
+            </button>
+          </div>
+        </div>
+      </div>
       <div className="export-settings">
         <div className="field">
           <label htmlFor={countId}>Data points</label>
@@ -113,42 +149,10 @@ export function ExportPanel({ model, output, notes, onOutput, onNotes }: Props) 
         </div>
       </div>
 
-      <div className="export-file">
-        <div className="tabs" role="tablist" aria-label="File format">
-          {(Object.keys(files) as Tab[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              className={tab === t ? 'active' : ''}
-              onClick={() => setTab(t)}
-            >
-              {files[t].label}
-            </button>
-          ))}
-          <span className="tabs-file">{file.name}</span>
-        </div>
-        <pre className="file-preview" tabIndex={0} aria-label={`${file.label} preview`}>
-          {file.text}
-        </pre>
-        <div className="export-actions">
-          <p className="export-help">{file.help}</p>
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={copy}>
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!model.valid}
-              onClick={() => download(file.name, file.text)}
-            >
-              Download {file.label}
-            </button>
-          </div>
-        </div>
-      </div>
+      <p className="export-note">
+        Curves are idealized shapes scaled to your numbers, for early design work. Use measured static-fire data for
+        final flight simulations. Everything runs in your browser; nothing is uploaded.
+      </p>
     </div>
   );
 }

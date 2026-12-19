@@ -11,9 +11,13 @@ interface NumberFieldProps {
   calculated?: boolean;
   invalid?: boolean;
   hint?: ReactNode;
+  /** Extra control shown beside the label, e.g. a mode toggle. */
+  labelExtra?: ReactNode;
+  /** Longer explanation shown as a tooltip on the label. */
+  title?: string;
 }
 
-export function NumberField({ label, quantity, units, value, onChange, calculated, invalid, hint }: NumberFieldProps) {
+export function NumberField({ label, quantity, units, value, onChange, calculated, invalid, hint, labelExtra, title }: NumberFieldProps) {
   const id = useId();
   const [text, setText] = useState(() => formatQuantity(quantity, units, value));
   const [focused, setFocused] = useState(false);
@@ -29,9 +33,15 @@ export function NumberField({ label, quantity, units, value, onChange, calculate
 
   const unit = unitLabel(quantity, units);
   return (
-    <div className={`field${calculated ? ' is-calculated' : ''}${invalid ? ' is-invalid' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <div className="field-input">
+    <div className={`field field-row${calculated ? ' is-calculated' : ''}${invalid ? ' is-invalid' : ''}`}>
+      <div className="field-label">
+        <label htmlFor={id} title={title}>
+          {label}
+          {calculated && <span className="sr-only"> (calculated)</span>}
+        </label>
+        {labelExtra}
+      </div>
+      <div className="field-input" title={calculated ? 'Calculated from the other fields' : undefined}>
         {calculated ? (
           <output id={id} aria-live="polite">
             {Number.isFinite(value) ? formatQuantity(quantity, units, value) : '—'}
@@ -94,8 +104,10 @@ interface TextFieldProps {
 export function TextField({ label, value, placeholder, onChange, hint }: TextFieldProps) {
   const id = useId();
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className="field field-row">
+      <div className="field-label">
+        <label htmlFor={id}>{label}</label>
+      </div>
       <div className="field-input">
         <input id={id} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
       </div>

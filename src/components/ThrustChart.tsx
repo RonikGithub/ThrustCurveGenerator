@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { CurvePoint } from '../lib/curve';
 import { cumulativeImpulse } from '../lib/curve';
 import { formatNumber, toDisplay, unitLabel, type UnitSystem } from '../lib/units';
-import { useElementWidth } from './useElementWidth';
+import { useElementSize } from './useElementWidth';
 
 interface Props {
   points: CurvePoint[];
@@ -27,8 +27,10 @@ export function niceStep(range: number, target: number): number {
 const PAD = { top: 18, right: 18, bottom: 44, left: 58 };
 
 export function ThrustChart({ points, dense, reference, referenceLabel, avgThrust, propMass, units, showPoints, dimmed }: Props) {
-  const [wrapRef, width] = useElementWidth<HTMLDivElement>();
-  const height = width < 560 ? 280 : 380;
+  const [wrapRef, size] = useElementSize<HTMLDivElement>();
+  const width = size.width;
+  // Fill the space the layout gives us, within sensible limits.
+  const height = Math.max(220, Math.min(size.height || 320, 900));
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -100,7 +102,7 @@ export function ThrustChart({ points, dense, reference, referenceLabel, avgThrus
   const fmtF = (F: number) => formatNumber(conv(F), conv(peak?.F ?? 0) >= 100 ? 0 : 1);
 
   return (
-    <div className={`chart${dimmed ? ' is-dimmed' : ''}`} ref={wrapRef}>
+    <div className={`chart${dimmed ? ' is-dimmed' : ''}`}>
       <ul className="legend" aria-hidden="true">
         <li>
           <i className="key key-trace" />
@@ -117,6 +119,7 @@ export function ThrustChart({ points, dense, reference, referenceLabel, avgThrus
           </li>
         )}
       </ul>
+      <div className="chart-plot" ref={wrapRef}>
       {width > 0 && (
         <svg
           ref={svgRef}
@@ -210,7 +213,7 @@ export function ThrustChart({ points, dense, reference, referenceLabel, avgThrus
           className="chart-tip"
           style={{
             left: Math.min(x(readout.t) + 12, width - 190),
-            top: PAD.top + 36,
+            top: PAD.top + 8,
           }}
         >
           <div>
@@ -235,6 +238,7 @@ export function ThrustChart({ points, dense, reference, referenceLabel, avgThrus
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
