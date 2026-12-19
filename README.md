@@ -21,7 +21,8 @@ npm run build
 ```
 
 Static site (Vite + React + TypeScript) with one small Vercel Function for the contact
-check. See [docs/LAUNCH-SECURITY.md](docs/LAUNCH-SECURITY.md) for deployment and security
+check. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how it works,
+[docs/LAUNCH-SECURITY.md](docs/LAUNCH-SECURITY.md) for deployment and security
 setup, and [SECURITY.md](SECURITY.md) to report a problem.
 
 Made by Ronik.
