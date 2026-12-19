@@ -1,4 +1,4 @@
-import { handleContact } from '../server/contact';
+import { handleContact } from '../server/contact.js';
 
 // Vercel Function (Node.js runtime, Web handler signature).
 export function POST(request: Request): Promise<Response> {
